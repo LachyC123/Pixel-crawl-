@@ -1,0 +1,20 @@
+{
+  "name": "emberwake",
+  "version": "0.1.0",
+  "private": true,
+  "description": "EMBERWAKE - a story-driven top-down action RPG built on the Pixel Crawler Free Pack 2.11",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "assets": "python3 tools/build_manifest.py",
+    "shot": "node tools/screenshot.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.62.1",
+    "typescript": "^5.9.3",
+    "vite": "^7.1.14"
+  }
+}
