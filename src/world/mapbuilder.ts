@@ -1,4 +1,5 @@
 import { mulberry32 } from '../core/math';
+import { PROP_SHEETS } from './props.generated';
 import { TileMap, type LayerName } from './tilemap';
 import {
   EDGE_OFFSETS,
@@ -237,6 +238,85 @@ export class MapBuilder {
       const [fw, fh] = fp;
       this.solidRect(tx - Math.floor((fw - 1) / 2), ty - (fh - 1), fw, fh);
     }
+    return this;
+  }
+
+  /**
+   * Place a prop by index from an extracted sheet.
+   *
+   * Indices refer to the rects in props.generated.ts; the numbered previews in
+   * docs/props/ are the lookup table for picking them.
+   */
+  propFrom(
+    sheet: string,
+    index: number,
+    tx: number,
+    ty: number,
+    opts: { sorted?: boolean; footprint?: [number, number]; offsetX?: number; offsetY?: number } = {},
+  ): this {
+    const def = PROP_SHEETS[sheet];
+    if (!def) throw new Error(`unknown prop sheet: ${sheet}`);
+    const rect = def.rects[index];
+    if (!rect) throw new Error(`${sheet} has no prop #${index} (has ${def.rects.length})`);
+    return this.prop(def.image, rect, tx, ty, opts);
+  }
+
+  /**
+   * Interior room shell from Interior_Walls_01.
+   *
+   * The sheet holds four wall styles in 6-column blocks. Rows 5-7 are the back
+   * wall band (top trim plus two courses of planks) with side-wall variants in
+   * the block's outer columns; rows 20-24 hold the matching floors.
+   */
+  room(
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    style: 0 | 1 | 2 | 3,
+    floorStyle: 0 | 1 | 2 | 3 = style,
+  ): this {
+    const b = style * 6;
+    const wallTop = 5;
+    const floorBase = 20;
+    const fx = floorStyle * 5;
+
+    for (let ty = y + 3; ty < y + h; ty++) {
+      for (let tx = x; tx < x + w; tx++) {
+        // Interior floor variants live in the block's inner 3x3.
+        const vx = fx + 1 + ((tx * 3 + ty) % 3);
+        const vy = floorBase + 1 + ((tx + ty * 2) % 3);
+        this.tile('ground', 'interiorWalls', tx, ty, vx, vy);
+      }
+    }
+
+    for (let tx = x; tx < x + w; tx++) {
+      const isLeft = tx === x;
+      const isRight = tx === x + w - 1;
+      const sx = isLeft ? b : isRight ? b + 5 : b + 1 + ((tx - x) % 4);
+      for (let row = 0; row < 3; row++) {
+        this.tile('ground', 'interiorWalls', tx, y + row, sx, wallTop + row);
+      }
+    }
+
+    // Side walls run down from the band. Rows 1-4 of the block are the vertical
+    // wall faces, with row 4 carrying the skirting that closes them off.
+    for (let ty = y + 3; ty < y + h; ty++) {
+      const last = ty === y + h - 1;
+      this.tile('ground', 'interiorWalls', x, ty, b, last ? 4 : 2 + (ty % 2));
+      this.tile('ground', 'interiorWalls', x + w - 1, ty, b + 5, last ? 4 : 2 + (ty % 2));
+    }
+    // South edge: the dark base course, so the room reads as enclosed.
+    for (let tx = x + 1; tx < x + w - 1; tx++) {
+      this.tile('ground', 'interiorWalls', tx, y + h - 1, b + 1 + ((tx - x) % 4), 8);
+    }
+
+    // The back wall is three tiles tall but only the lowest course blocks the
+    // player, so they can stand right against it like in the mock-up.
+    this.solidRect(x, y, w, 3);
+    this.solidRect(x, y + 3, 1, h - 3);
+    this.solidRect(x + w - 1, y + 3, 1, h - 3);
+    this.solidRect(x, y + h - 1, w, 1);
     return this;
   }
 

@@ -28,7 +28,9 @@ Requires Node 20+. Python 3 with Pillow is only needed to regenerate assets.
 | `npm run build` | Typecheck and produce a static bundle in `dist/` |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run assets` | Rebuild the sprite manifest from `public/assets/` |
+| `npm run props` | Re-extract prop rects and the `docs/props/` previews |
 | `npm run shot -- out.png` | Headless screenshot of the running game |
+| `npm run playthrough` | Drive the whole Prologue headlessly and assert each step |
 
 ### Controls
 
@@ -43,6 +45,7 @@ Requires Node 20+. Python 3 with Pillow is only needed to regenerate assets.
 ### Debug views
 
 - `#anims` — contact sheet of all 78 animation clips on a shared ground line.
+- `#skip` — straight into a new run, bypassing the title screen.
 
 ## Architecture
 
@@ -76,10 +79,27 @@ the tile layouts that were reverse-engineered from it.
 
 Built against the plan's milestone order.
 
-- **M0 — Asset import.** Done. 181 PNGs imported, frame sizes and anchors derived
-  from the art, pixel-perfect camera, terrain autotiler, contact sheet verifying
-  all 78 clips.
-- **M1 — Player foundation.** In progress.
+- **M0 — Asset import.** Done. 181 PNGs imported, frame sizes and ground anchors
+  derived from the art, pixel-perfect camera, terrain autotiler, and a contact
+  sheet verifying all 78 clips land on one ground line.
+- **M1 — Player foundation.** Done. Movement, run, tile collision with wall
+  sliding, interaction, carry state, the three attack profiles, and the collect
+  / water / fish chore animations.
+- **M2 — Tavern + farm vertical slice.** Playable. Title → New Game → the whole
+  Prologue across five hand-authored maps (tavern upstairs, tavern, square,
+  south farm, river ford), with Nella, Bram, Mara and Rook, a dialogue system
+  that varies by chapter state, the quest state machine, and autosave/continue.
+  `npm run playthrough` asserts all nine steps complete in order.
+- **M3 — Combat tutorial + raid.** Next: Rook's training, wooden weapons, and
+  the Orc raid on the south field.
+
+### Known gaps
+
+- The village square's building art needs another pass — the facade-and-roof
+  composition is placed but not yet aligned as tightly as the interiors.
+- Enemies, the sawmill/workbench and the combat HUD are stubbed but unused
+  until M3; the player is the pack's unclothed body layer until an outfit
+  overlay exists, as the plan anticipated.
 
 ## Licence
 
