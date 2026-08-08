@@ -4,6 +4,9 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>EMBERWAKE</title>
+    <!-- Inline favicon: stops a stray /favicon.ico 404 from muddying the
+         network log when someone is debugging a load problem. -->
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%230a0810'/%3E%3Cpath d='M5 11h6v2H5zM6 8h4v3H6zM7 4h2v4H7z' fill='%23e8933a'/%3E%3C/svg%3E" />
     <style>
       html,
       body {
@@ -39,11 +42,57 @@
       #boot.hidden {
         display: none;
       }
+      #boot-text {
+        max-width: 34em;
+        padding: 0 1.5em;
+        text-align: center;
+        line-height: 1.9;
+      }
+      #boot-text.boot-error {
+        letter-spacing: 0.05em;
+        text-align: left;
+        color: #e8b761;
+      }
+      #boot-text b {
+        color: #fff2d4;
+      }
     </style>
   </head>
   <body>
     <canvas id="game"></canvas>
-    <div id="boot">LOADING BRIARHOLLOW…</div>
+    <div id="boot"><span id="boot-text">LOADING BRIARHOLLOW…</span></div>
+    <script>
+      // The module below never executes when the page is opened straight off
+      // disk - browsers block file:// module scripts as cross-origin - and a
+      // page that cannot run its own script cannot report that. This classic
+      // script always runs, so it is what tells the player what went wrong
+      // instead of leaving them on a loading message forever.
+      (function () {
+        var el = document.getElementById('boot-text');
+        function fail(msg) {
+          el.innerHTML = msg;
+          el.className = 'boot-error';
+        }
+        if (location.protocol === 'file:') {
+          fail(
+            'EMBERWAKE has to be served over http, not opened from a file.<br><br>' +
+              'From the project folder run:<br><b>npm install &amp;&amp; npm run dev</b><br>' +
+              'then open the http://localhost link it prints.'
+          );
+          return;
+        }
+        setTimeout(function () {
+          if (!window.__emberwakeBooting) {
+            fail(
+              'The game script did not start.<br><br>' +
+                'If you are opening the built <b>dist/</b> folder, serve it over http ' +
+                '(<b>npm run serve</b>) rather than opening index.html directly.<br>' +
+                'Otherwise check the browser console for the underlying error.'
+            );
+          }
+        }, 5000);
+      })();
+    </script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

@@ -17,15 +17,21 @@ The design is in [`docs/MASTER_PLAN.md`](docs/MASTER_PLAN.md) (mirrored from the
 
 ```bash
 npm install
-npm run dev      # http://localhost:5173
+npm run dev      # then open http://localhost:5173
 ```
 
 Requires Node 20+. Python 3 with Pillow is only needed to regenerate assets.
+
+> **The game must be served over http.** Opening `index.html` by double-clicking
+> it will not work — browsers block `file://` module scripts as cross-origin, so
+> nothing runs. The page now says so instead of sitting on a loading message,
+> but the fix is always `npm run dev` (or `npm run serve` for the built copy).
 
 | Command | What it does |
 |---|---|
 | `npm run dev` | Vite dev server |
 | `npm run build` | Typecheck and produce a static bundle in `dist/` |
+| `npm run serve` | Build, then serve `dist/` over http to check the real bundle |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run assets` | Rebuild the sprite manifest from `public/assets/` |
 | `npm run props` | Re-extract prop rects and the `docs/props/` previews |
@@ -47,6 +53,20 @@ Requires Node 20+. Python 3 with Pillow is only needed to regenerate assets.
 
 - `#anims` — contact sheet of all 78 animation clips on a shared ground line.
 - `#skip` — straight into a new run, bypassing the title screen.
+
+### If it will not load
+
+The loading screen reports what went wrong rather than hanging:
+
+| What you see | Cause |
+|---|---|
+| "has to be served over http" | The page was opened from disk. Run `npm run dev`. |
+| "The game script did not start" | The module never ran — check the browser console. |
+| "N art file(s) could not be loaded" | `public/assets/pixelcrawler/` is not being served; the missing paths are listed. |
+| `LOADING BRIARHOLLOW… 55/181` | Working normally — that is the asset count. |
+
+The built `dist/` uses relative URLs, so it can be served from a sub-path
+(GitHub Pages, itch.io) as well as from a domain root.
 
 ## Architecture
 

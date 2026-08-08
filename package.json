@@ -8,6 +8,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
+    "serve": "npm run build && vite preview --port 5174",
     "typecheck": "tsc --noEmit",
     "assets": "python3 tools/build_manifest.py",
     "shot": "node tools/screenshot.mjs",

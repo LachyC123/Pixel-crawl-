@@ -8,25 +8,55 @@ import { SHEETS, IMAGES, type SheetInfo } from './manifest.generated';
  */
 export class Assets {
   private images = new Map<string, HTMLImageElement>();
-  private loading: Promise<void>[] = [];
 
-  /** Queue every sheet/image the manifest knows about. ~2MB total, loaded once. */
-  loadAll(): Promise<void> {
+  /**
+   * Load every sheet and image the manifest knows about (~2MB, once).
+   *
+   * Nothing here is allowed to hang: each request has a timeout, and one bad
+   * file resolves as a failure rather than rejecting the batch, so the caller
+   * can name every missing asset instead of the player watching a loading
+   * message forever.
+   */
+  async loadAll(onProgress?: (loaded: number, total: number) => void): Promise<string[]> {
     const paths = new Set<string>();
     for (const info of Object.values(SHEETS)) paths.add(info.path);
     for (const info of Object.values(IMAGES)) paths.add(info.path);
-    for (const p of paths) this.loading.push(this.load(p));
-    return Promise.all(this.loading).then(() => undefined);
+    const total = paths.size;
+    let loaded = 0;
+    onProgress?.(0, total);
+
+    const results = await Promise.all(
+      [...paths].map(async (path) => {
+        const ok = await this.load(path);
+        loaded++;
+        onProgress?.(loaded, total);
+        return ok ? null : path;
+      }),
+    );
+    return results.filter((p): p is string => p !== null);
   }
 
-  private load(path: string): Promise<void> {
-    return new Promise((resolve, reject) => {
+  /** Resolves true on success, false on error or timeout. Never rejects. */
+  private load(path: string, timeoutMs = 20000): Promise<boolean> {
+    return new Promise((resolve) => {
       const img = new Image();
-      img.onload = () => {
-        this.images.set(path, img);
-        resolve();
+      let settled = false;
+      const finish = (ok: boolean) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        if (ok) this.images.set(path, img);
+        resolve(ok);
       };
-      img.onerror = () => reject(new Error(`failed to load ${path}`));
+      const timer = setTimeout(() => {
+        console.error(`asset timed out after ${timeoutMs}ms: ${path}`);
+        finish(false);
+      }, timeoutMs);
+      img.onload = () => finish(true);
+      img.onerror = () => {
+        console.error(`asset failed to load: ${path}`);
+        finish(false);
+      };
       img.src = path;
     });
   }

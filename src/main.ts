@@ -44,9 +44,36 @@ function startGame(canvas: HTMLCanvasElement, state: GameState, fresh: boolean):
   game.start();
 }
 
+function bootText(): HTMLElement | null {
+  return document.getElementById('boot-text');
+}
+
+/** Report a boot failure on screen - the console is not where players look. */
+function bootFail(html: string): void {
+  const el = bootText();
+  if (!el) return;
+  el.innerHTML = html;
+  el.className = 'boot-error';
+}
+
 async function boot(): Promise<void> {
+  // Tells the fallback watchdog in index.html that the module did start.
+  (window as unknown as { __emberwakeBooting: boolean }).__emberwakeBooting = true;
   const canvas = document.getElementById('game') as HTMLCanvasElement;
-  await assets.loadAll();
+
+  const label = bootText();
+  const missing = await assets.loadAll((loaded, total) => {
+    if (label) label.textContent = `LOADING BRIARHOLLOW…  ${loaded}/${total}`;
+  });
+  if (missing.length) {
+    const shown = missing.slice(0, 6).map((p) => `<br>${p}`).join('');
+    bootFail(
+      `${missing.length} art file(s) could not be loaded, so the game cannot start.` +
+        `<br><br>Check that <b>public/assets/pixelcrawler/</b> is being served:${shown}` +
+        (missing.length > 6 ? `<br>…and ${missing.length - 6} more` : ''),
+    );
+    return;
+  }
   document.getElementById('boot')?.classList.add('hidden');
 
   if (location.hash === '#anims') {
@@ -76,7 +103,6 @@ async function boot(): Promise<void> {
 }
 
 boot().catch((err) => {
-  const el = document.getElementById('boot');
-  if (el) el.textContent = `BOOT FAILED: ${String(err)}`;
+  bootFail(`The game failed to start.<br><br><b>${String(err)}</b><br><br>See the browser console for the full stack.`);
   console.error(err);
 });
