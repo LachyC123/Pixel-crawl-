@@ -31,7 +31,9 @@ function build(): SceneContent {
     map,
     tint: { colour: '#2b1a3a', alpha: 0.2 },
     spawns: {
-      start: { x: 5 * TILE, y: 7 * TILE, facing: 'down' },
+      // Clear of the bed: the player's body box is 11x7 and reaches a tile
+      // up and left of its ground point.
+      start: { x: 6 * TILE + 8, y: 8 * TILE, facing: 'down' },
       fromStairs: { x: 11 * TILE + 8, y: 5 * TILE, facing: 'down' },
     },
     portals: [

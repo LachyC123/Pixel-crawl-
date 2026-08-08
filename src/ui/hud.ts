@@ -2,6 +2,7 @@ import { Renderer, VIEW_H, VIEW_W } from '../gfx/renderer';
 import type { DialogueRunner } from '../story/dialogue';
 import type { GameState } from '../story/state';
 import type { Player } from '../game/player';
+import { virtual } from '../core/touch';
 import { FONT_SMALL, drawText, measure, panel, wrap } from './text';
 
 /**
@@ -72,7 +73,8 @@ export class Hud {
   }
 
   private drawPrompt(r: Renderer, prompt: string): void {
-    const label = `[E] ${prompt}`;
+    // Touch players have a button, not a key, so do not name one.
+    const label = virtual.everUsed ? prompt : `[E] ${prompt}`;
     const w = measure(r, label, FONT_SMALL) + 12;
     const x = Math.round((VIEW_W - w) / 2);
     const y = VIEW_H - 26;
@@ -89,15 +91,17 @@ export class Hud {
     r.rect(x + 2, y + 4, w, 4, '#3a1d1d');
     r.rect(x + 2, y + 4, Math.round(w * frac), 4, frac > 0.35 ? '#c0392b' : '#e07a3a');
     // Attack strip - only the styles Rook has actually taught.
-    const styles: Array<[string, string]> = [
-      ['J', 'slice'],
-      ['K', 'pierce'],
-      ['L', 'crush'],
-    ];
+    const styles: Array<[string, string]> = virtual.everUsed
+      ? [['', 'slice'], ['', 'pierce'], ['', 'crush']]
+      : [
+          ['J', 'slice'],
+          ['K', 'pierce'],
+          ['L', 'crush'],
+        ];
     let sx = x + w + 12;
     for (const [key, style] of styles) {
       if (!state.styles.has(style as 'slice' | 'pierce' | 'crush')) continue;
-      const label = `${key} ${style.toUpperCase()}`;
+      const label = key ? `${key} ${style.toUpperCase()}` : style.toUpperCase();
       const lw = measure(r, label, FONT_SMALL) + 8;
       panel(r, sx, y, lw, 12, 0.8);
       drawText(r, label, sx + 4, y + 3, {

@@ -75,7 +75,7 @@ function build(): SceneContent {
     map,
     tint: { colour: '#3a1f08', alpha: 0.16 },
     spawns: {
-      start: { x: 14 * TILE, y: 12 * TILE, facing: 'down' },
+      start: { x: 13 * TILE + 8, y: 14 * TILE, facing: 'down' },
       fromStairs: { x: 26 * TILE, y: 6 * TILE, facing: 'down' },
       fromSquare: { x: 15 * TILE + 8, y: (H - 2) * TILE, facing: 'up' },
     },

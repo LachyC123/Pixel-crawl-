@@ -2,7 +2,12 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="theme-color" content="#08070b" />
     <title>EMBERWAKE</title>
     <!-- Inline favicon: stops a stray /favicon.ico 404 from muddying the
          network log when someone is debugging a load problem. -->
@@ -22,11 +27,97 @@
         justify-content: center;
         font-family: ui-monospace, monospace;
         color: #cbbfa8;
+        /* Stop iOS treating drags on the canvas as page scroll / pull-to-refresh. */
+        touch-action: none;
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-touch-callout: none;
+        overscroll-behavior: none;
+      }
+      /* Portrait: sit the view high so the lower half is free for thumbs.
+         Landscape fills far more of the screen and is the better way to play. */
+      @media (orientation: portrait) {
+        body {
+          align-items: flex-start;
+          padding-top: 10vh;
+        }
       }
       #game {
         image-rendering: pixelated;
         image-rendering: crisp-edges;
         display: block;
+        touch-action: none;
+      }
+
+      /* ---- touch controls (created by src/core/touch.ts) ---------------- */
+      .touch-ui {
+        position: fixed;
+        inset: 0;
+        z-index: 5;
+        /* The layer itself is inert; only the stick zone and buttons take input. */
+        pointer-events: none;
+      }
+      .touch-zone {
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 55%;
+        pointer-events: auto;
+      }
+      .touch-stick {
+        position: absolute;
+        width: 108px;
+        height: 108px;
+        margin: -54px 0 0 -54px;
+        border-radius: 50%;
+        border: 2px solid rgba(232, 183, 97, 0.32);
+        background: rgba(12, 9, 16, 0.28);
+        opacity: 0;
+        transition: opacity 0.12s;
+        pointer-events: none;
+      }
+      .touch-stick.active {
+        opacity: 1;
+      }
+      .touch-knob {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 46px;
+        height: 46px;
+        margin: -23px 0 0 -23px;
+        border-radius: 50%;
+        background: rgba(232, 183, 97, 0.5);
+      }
+      .touch-buttons {
+        position: absolute;
+        right: calc(env(safe-area-inset-right, 0px) + 18px);
+        bottom: calc(env(safe-area-inset-bottom, 0px) + 22px);
+        display: flex;
+        flex-direction: row-reverse;
+        align-items: center;
+        gap: 12px;
+        pointer-events: none;
+      }
+      .touch-btn {
+        pointer-events: auto;
+        width: 62px;
+        height: 62px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font: 600 11px/1 ui-monospace, monospace;
+        letter-spacing: 0.06em;
+        color: #f2dfae;
+        background: rgba(23, 19, 28, 0.72);
+        border: 2px solid rgba(232, 183, 97, 0.42);
+        text-shadow: 0 1px 0 #000;
+      }
+      .touch-btn.down {
+        background: rgba(232, 183, 97, 0.42);
+        color: #1a1410;
       }
       #boot {
         position: fixed;

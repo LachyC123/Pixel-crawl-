@@ -2,6 +2,7 @@ import { Input } from '../core/input';
 import { Loop } from '../core/loop';
 import { Renderer, VIEW_H, VIEW_W } from '../gfx/renderer';
 import { GameState } from '../story/state';
+import { virtual } from '../core/touch';
 import { FONT, FONT_SMALL, drawText, measure, panel } from './text';
 
 export type TitleChoice = 'new' | 'continue';
@@ -90,7 +91,7 @@ export class TitleScreen {
       });
     });
 
-    const hint = 'W/S select    E confirm';
+    const hint = virtual.everUsed ? 'stick to select    E to confirm' : 'W/S select    E confirm';
     drawText(r, hint, cx - measure(r, hint, FONT_SMALL) / 2, VIEW_H - 20, {
       font: FONT_SMALL,
       colour: '#5d5346',

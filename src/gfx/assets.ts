@@ -40,6 +40,11 @@ export class Assets {
   private load(path: string, timeoutMs = 20000): Promise<boolean> {
     return new Promise((resolve) => {
       const img = new Image();
+      // The single-file build inlines every sheet as a data URI, so a offline
+      // copy of the game has no network requests at all.
+      const embedded = (window as unknown as { __EMBEDDED_ASSETS?: Record<string, string> })
+        .__EMBEDDED_ASSETS;
+      const src = embedded?.[path] ?? path;
       let settled = false;
       const finish = (ok: boolean) => {
         if (settled) return;
@@ -57,7 +62,7 @@ export class Assets {
         console.error(`asset failed to load: ${path}`);
         finish(false);
       };
-      img.src = path;
+      img.src = src;
     });
   }
 

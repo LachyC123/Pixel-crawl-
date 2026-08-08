@@ -26,7 +26,8 @@ export class Game {
   scene!: Scene;
 
   private renderer: Renderer;
-  private input = new Input();
+  /** Public so the headless mobile/playthrough harnesses can inspect it. */
+  readonly input = new Input();
   private camera = new Camera();
   private loop: Loop;
   private scenes = new Map<string, SceneDef>();

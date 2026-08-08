@@ -38,16 +38,36 @@ Requires Node 20+. Python 3 with Pillow is only needed to regenerate assets.
 | `npm run shot -- out.png` | Headless screenshot of the running game |
 | `npm run playthrough` | Reachability sweep + drive the whole Prologue headlessly |
 | `npm run mapshot -- dir map...` | Render whole maps to PNGs for judging layout |
+| `npm run standalone` | Bundle everything into one self-contained HTML file |
+| `npm run mobiletest` | Emulated iPhone: layout, controls and touch movement |
+
+## Playing on a phone
+
+The game detects a touch device and adds on-screen controls: a floating stick
+(drag anywhere on the left half — it appears under your thumb) and buttons on
+the right. Attack buttons only appear once Rook's training unlocks each style.
+**Landscape fills far more of the screen** and is the better way to play.
+
+To get it onto a phone, either enable GitHub Pages (Settings → Pages → Source:
+"GitHub Actions"; `.github/workflows/pages.yml` deploys `main` on every push),
+or build the single-file version and open it anywhere:
+
+```bash
+npm run standalone   # dist-standalone/emberwake.html — one file, no server
+```
+
+That file inlines the bundle and all 181 PNGs as data URIs, so it runs with
+zero network requests.
 
 ### Controls
 
-| Key | Action |
-|---|---|
-| `WASD` / arrows | Move |
-| `Shift` | Run |
-| `E` / `Space` | Interact, advance dialogue |
-| `J` / `K` / `L` | Slice / Pierce / Crush (once training unlocks them) |
-| `Tab` | Page the debug contact sheet |
+| Key | Touch | Action |
+|---|---|---|
+| `WASD` / arrows | Left-side stick | Move (analog on touch) |
+| `Shift` | `RUN` | Run |
+| `E` / `Space` | `E` | Interact, advance dialogue |
+| `J` / `K` / `L` | `J` / `K` / `L` | Slice / Pierce / Crush (after training) |
+| `Tab` | — | Page the debug contact sheet |
 
 ### Debug views
 

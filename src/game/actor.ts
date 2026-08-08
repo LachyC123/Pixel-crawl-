@@ -42,33 +42,37 @@ export abstract class Actor {
 
   /** Axis-separated tile collision; sliding along walls falls out for free. */
   moveAndCollide(map: TileMap, dx: number, dy: number, others: Actor[] = []): void {
-    if (dx !== 0) {
-      this.x += dx;
+    this.moveAxis(map, others, dx, 0);
+    this.moveAxis(map, others, 0, dy);
+  }
+
+  /**
+   * Move along one axis, stopping flush against whatever is in the way.
+   *
+   * Sub-pixel deltas have to be handled properly: at walking speed one frame is
+   * about 0.8px, so a whole-pixel fallback step would either overshoot or, if
+   * the single pixel is blocked, refuse to move at all.
+   */
+  private moveAxis(map: TileMap, others: Actor[], dx: number, dy: number): void {
+    if (dx === 0 && dy === 0) return;
+    const ox = this.x;
+    const oy = this.y;
+    this.x += dx;
+    this.y += dy;
+    if (!this.collides(map, others)) return;
+    this.x = ox;
+    this.y = oy;
+    // Creep forward in fractions of the requested move to end up touching.
+    const steps = Math.max(2, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) * 4));
+    const sx = dx / steps;
+    const sy = dy / steps;
+    for (let i = 0; i < steps; i++) {
+      this.x += sx;
+      this.y += sy;
       if (this.collides(map, others)) {
-        this.x -= dx;
-        // Step in single pixels so we end up flush against the wall.
-        const step = Math.sign(dx);
-        for (let i = 0; i < Math.abs(dx); i++) {
-          this.x += step;
-          if (this.collides(map, others)) {
-            this.x -= step;
-            break;
-          }
-        }
-      }
-    }
-    if (dy !== 0) {
-      this.y += dy;
-      if (this.collides(map, others)) {
-        this.y -= dy;
-        const step = Math.sign(dy);
-        for (let i = 0; i < Math.abs(dy); i++) {
-          this.y += step;
-          if (this.collides(map, others)) {
-            this.y -= step;
-            break;
-          }
-        }
+        this.x -= sx;
+        this.y -= sy;
+        return;
       }
     }
   }

@@ -14,7 +14,9 @@
     "shot": "node tools/screenshot.mjs",
     "props": "python3 tools/extract_props.py",
     "playthrough": "node tools/playthrough.mjs",
-    "mapshot": "node tools/mapshot.mjs"
+    "mapshot": "node tools/mapshot.mjs",
+    "standalone": "node tools/build_standalone.mjs",
+    "mobiletest": "node tools/mobiletest.mjs"
   },
   "devDependencies": {
     "playwright": "^1.62.1",

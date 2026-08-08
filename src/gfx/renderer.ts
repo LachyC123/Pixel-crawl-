@@ -40,16 +40,27 @@ export class Renderer {
     this.displayCtx.imageSmoothingEnabled = false;
   }
 
-  /** Integer-scale the buffer to fill the window without blurring pixels. */
+  /**
+   * Fit the buffer to the window.
+   *
+   * The backing store stays an integer multiple of the 480x270 buffer so the
+   * blit never resamples, and CSS then scales that to fit the viewport - which
+   * may be fractional. Integer-only sizing breaks on phones: a 390pt-wide
+   * iPhone gives a scale of 0, and forcing a minimum of 1 pushes a 480px canvas
+   * off the side of the screen.
+   */
   resize(): void {
     const w = window.innerWidth;
     const h = window.innerHeight;
-    const scale = Math.max(1, Math.floor(Math.min(w / VIEW_W, h / VIEW_H)));
+    const fit = Math.min(w / VIEW_W, h / VIEW_H);
+    // Render at least 1x, and up to 4x on high-density displays for crispness.
+    const scale = Math.max(1, Math.min(4, Math.floor(fit * (window.devicePixelRatio || 1))));
     this.scale = scale;
     this.display.width = VIEW_W * scale;
     this.display.height = VIEW_H * scale;
-    this.display.style.width = `${VIEW_W * scale}px`;
-    this.display.style.height = `${VIEW_H * scale}px`;
+    // CSS size is the fitted size, letterboxed, and may be fractional.
+    this.display.style.width = `${Math.floor(VIEW_W * fit)}px`;
+    this.display.style.height = `${Math.floor(VIEW_H * fit)}px`;
     this.displayCtx.imageSmoothingEnabled = false;
   }
 

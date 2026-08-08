@@ -74,7 +74,12 @@ await page.evaluate(() => {
       const seen = new Uint8Array(map.w * map.h);
       const startX = Math.floor(g.player.x / 16);
       const startY = Math.floor(g.player.y / 16);
-      if (map.isSolid(startX, startY)) return { spawnInsideWall: true, portals: [], items: [] };
+      // The player's *body box* is what collides, not the ground point. A spawn
+      // whose box clips a prop leaves the player unable to move in any
+      // direction, which no amount of tile-centre checking would reveal.
+      if (map.isSolid(startX, startY) || g.player.collides(map, g.scene.npcs)) {
+        return { spawnInsideWall: true, portals: [], items: [] };
+      }
       const queue = [[startX, startY]];
       seen[startY * map.w + startX] = 1;
       while (queue.length) {
@@ -104,6 +109,37 @@ await page.evaluate(() => {
         // Interactables are triggered from an adjacent tile, so allow one tile of slack.
         items: g.scene.interactables.filter((i) => !rectReachable(i, 1)).map((i) => i.id),
       };
+    },
+    /**
+     * Every named spawn on the current map, checked against the player's body
+     * box. Spawns are authored by hand and are easy to drop a pixel inside a
+     * bed or a counter.
+     */
+    spawnCheck: () => {
+      const bad = [];
+      for (const id of Object.keys(g.scene.spawns)) {
+        const s = g.scene.spawn(id);
+        g.player.x = s.x;
+        g.player.y = s.y;
+        if (g.player.collides(g.scene.map, g.scene.npcs)) bad.push(id);
+      }
+      return bad;
+    },
+    /** Can the player actually walk out of the spawn point? */
+    canMove: () => {
+      const start = g.player.x;
+      const map = g.scene.map;
+      for (const [dx, dy] of [[6, 0], [-6, 0], [0, 6], [0, -6]]) {
+        const ox = g.player.x;
+        const oy = g.player.y;
+        g.player.moveAndCollide(map, dx, dy, g.scene.npcs);
+        const moved = g.player.x !== ox || g.player.y !== oy;
+        g.player.x = ox;
+        g.player.y = oy;
+        if (moved) return true;
+      }
+      void start;
+      return false;
     },
     /** Fire a world interactable by id, skipping its chore animation. */
     use: (id) => {
@@ -178,8 +214,12 @@ for (const [map, spawn] of [
     window.__t.goto(m, s);
     return window.__t.reachability();
   }, [map, spawn]);
+  const bad = await page.evaluate(() => window.__t.spawnCheck());
+  const mobile = await page.evaluate(() => window.__t.canMove());
   const problems = [];
-  if (r.spawnInsideWall) problems.push('spawn is inside a wall');
+  if (r.spawnInsideWall) problems.push('spawn overlaps something solid');
+  if (bad.length) problems.push(`spawns stuck in geometry: ${bad.join(', ')}`);
+  if (!mobile) problems.push('player cannot move from spawn');
   if (r.portals.length) problems.push(`unreachable exits: ${r.portals.join(', ')}`);
   if (r.items.length) problems.push(`unreachable interactables: ${r.items.join(', ')}`);
   if (problems.length) failures++;

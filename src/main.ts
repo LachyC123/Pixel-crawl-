@@ -12,6 +12,7 @@ import { VILLAGE } from './content/maps/village';
 import { FARM } from './content/maps/farm';
 import { RIVER } from './content/maps/river';
 import { TitleScreen } from './ui/title';
+import { TouchControls, isTouchDevice, virtual } from './core/touch';
 
 /** #anims opens the animation contact sheet instead of the world. */
 function startAnimSheet(canvas: HTMLCanvasElement): void {
@@ -32,6 +33,28 @@ function startAnimSheet(canvas: HTMLCanvasElement): void {
   (window as unknown as { __sheet: AnimSheet }).__sheet = sheet;
 }
 
+let touch: TouchControls | null = null;
+
+/**
+ * On-screen controls, created once for touch devices.
+ *
+ * The attack buttons only appear after Rook's training unlocks each style,
+ * matching the rule that new mechanics arrive inside story scenes.
+ */
+function ensureTouchControls(getState: () => GameState | null): void {
+  if (touch || !isTouchDevice()) return;
+  touch = new TouchControls([
+    { action: 'interact', label: 'E' },
+    { action: 'run', label: 'RUN' },
+    { action: 'slice', label: 'J', visible: () => getState()?.styles.has('slice') ?? false },
+    { action: 'pierce', label: 'K', visible: () => getState()?.styles.has('pierce') ?? false },
+    { action: 'crush', label: 'L', visible: () => getState()?.styles.has('crush') ?? false },
+  ]);
+  touch.refresh();
+  // Cheap enough to re-evaluate on a timer; unlocks are rare and event-free.
+  setInterval(() => touch?.refresh(), 500);
+}
+
 function startGame(canvas: HTMLCanvasElement, state: GameState, fresh: boolean): void {
   const game = new Game(canvas, state);
   game.registerScenes(TAVERN_UPSTAIRS, TAVERN, VILLAGE, FARM, RIVER);
@@ -41,6 +64,7 @@ function startGame(canvas: HTMLCanvasElement, state: GameState, fresh: boolean):
     state.spawnId = 'start';
     game.quests.start('prologue', state);
   }
+  ensureTouchControls(() => state);
   game.start();
 }
 
@@ -57,6 +81,14 @@ function bootFail(html: string): void {
 }
 
 async function boot(): Promise<void> {
+  // Snapshot of the touch layer, for tools/mobiletest.mjs.
+  (window as unknown as Record<string, unknown>).__virtualProbe = () => ({
+    axisX: virtual.axisX,
+    axisY: virtual.axisY,
+    stickActive: virtual.stickActive,
+    held: [...virtual.held],
+    everUsed: virtual.everUsed,
+  });
   // Tells the fallback watchdog in index.html that the module did start.
   (window as unknown as { __emberwakeBooting: boolean }).__emberwakeBooting = true;
   const canvas = document.getElementById('game') as HTMLCanvasElement;
@@ -88,6 +120,7 @@ async function boot(): Promise<void> {
     return;
   }
 
+  ensureTouchControls(() => null);
   const title = new TitleScreen(canvas);
   title.run((choice) => {
     if (choice === 'continue') {
