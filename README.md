@@ -30,7 +30,8 @@ Requires Node 20+. Python 3 with Pillow is only needed to regenerate assets.
 | `npm run assets` | Rebuild the sprite manifest from `public/assets/` |
 | `npm run props` | Re-extract prop rects and the `docs/props/` previews |
 | `npm run shot -- out.png` | Headless screenshot of the running game |
-| `npm run playthrough` | Drive the whole Prologue headlessly and assert each step |
+| `npm run playthrough` | Reachability sweep + drive the whole Prologue headlessly |
+| `npm run mapshot -- dir map...` | Render whole maps to PNGs for judging layout |
 
 ### Controls
 
@@ -89,17 +90,17 @@ Built against the plan's milestone order.
   Prologue across five hand-authored maps (tavern upstairs, tavern, square,
   south farm, river ford), with Nella, Bram, Mara and Rook, a dialogue system
   that varies by chapter state, the quest state machine, and autosave/continue.
-  `npm run playthrough` asserts all nine steps complete in order.
+  `npm run playthrough` asserts every exit and interactable is reachable, then
+  that all nine steps complete in order.
 - **M3 — Combat tutorial + raid.** Next: Rook's training, wooden weapons, and
   the Orc raid on the south field.
 
 ### Known gaps
 
-- The village square's building art needs another pass — the facade-and-roof
-  composition is placed but not yet aligned as tightly as the interiors.
-- Enemies, the sawmill/workbench and the combat HUD are stubbed but unused
-  until M3; the player is the pack's unclothed body layer until an outfit
-  overlay exists, as the plan anticipated.
+- Enemies and the craft stations are unused until M3; the combat HUD only
+  appears once Rook's training unlocks it.
+- The player is the pack's unclothed body layer until an outfit overlay exists,
+  as the plan anticipated.
 
 ## Licence
 

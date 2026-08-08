@@ -2,6 +2,7 @@ import { MapBuilder } from '../../world/mapbuilder';
 import { TILE } from '../../world/tilesets';
 import type { SceneContent, SceneDef } from '../../game/scene';
 import { MARA } from '../story/cast';
+import { ROOF, house } from './buildings';
 import { F } from '../story/flags';
 
 /**
@@ -25,11 +26,13 @@ function build(): SceneContent {
   b.bakeTerrain();
   b.solidBorder(1);
 
-  // Crop rows: tilled soil with produce growing along it.
+  // Crop rows. The dirt terrain already reads as turned soil, so the rows are
+  // just the crops themselves - the pack's soil prop is a grey stone patch and
+  // fights the field underneath it.
   for (const cx of ROWS) {
     for (let y = 10; y <= 18; y++) {
-      b.propFrom('farm', 43, cx, y, { sorted: false });
-      if (y % 2 === 0) b.propFrom('farm', 21, cx, y, { sorted: false });
+      b.propFrom('farm', 21, cx, y, { sorted: false });
+      if (y % 3 === 0) b.propFrom('farm', 15, cx, y, { sorted: false });
     }
   }
 
@@ -40,13 +43,12 @@ function build(): SceneContent {
 
   // Fences, scarecrow and the farmhouse frame the field.
   for (let x = 7; x <= 23; x += 2) {
-    b.propFrom('farm', 33, x, 7, { footprint: [2, 1] });
+    b.propFrom('farm', 33, x, 8, { footprint: [2, 1] });
     b.propFrom('farm', 33, x, 23, { footprint: [2, 1] });
   }
   b.propFrom('farm', 17, 24, 9, { footprint: [1, 1] });
-  b.prop('Environment/Structures/Buildings/Walls.png', [0, 176, 80, 64], 5, 5, { sorted: true });
-  b.prop('Environment/Structures/Buildings/Roofs.png', [16, 80, 96, 96], 5, 1, { sorted: true });
-  b.solidRect(3, 4, 5, 2);
+  // Mara's farmhouse, built with the same recipe as the village.
+  house(b, 5, 6, 'log', ROOF.slate);
 
   for (const [tx, ty] of [
     [2, 12],

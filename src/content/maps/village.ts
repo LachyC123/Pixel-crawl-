@@ -2,6 +2,7 @@ import { MapBuilder } from '../../world/mapbuilder';
 import { TILE } from '../../world/tilesets';
 import type { SceneContent, SceneDef } from '../../game/scene';
 import { ROOK } from '../story/cast';
+import { ROOF, house } from './buildings';
 import { F } from './../story/flags';
 
 /**
@@ -14,46 +15,6 @@ import { F } from './../story/flags';
  */
 const W = 44;
 const H = 34;
-
-const WALLS_IMAGE = 'Environment/Structures/Buildings/Walls.png';
-const ROOFS_IMAGE = 'Environment/Structures/Buildings/Roofs.png';
-
-/**
- * Wall styles available on Walls.png rows 11-14.
- *
- * That band is the tileable facade course: a top trim, two courses of wall and
- * a base. Each style occupies six columns, matching the interior sheet's layout.
- */
-const WALL_STYLE = { log: 0, plank: 6, timber: 12, plaster: 18, cream: 24, brick: 30 } as const;
-type WallStyle = keyof typeof WALL_STYLE;
-
-/** Roof sprites, measured off Roofs.png. */
-const ROOF = {
-  brown: [0, 0, 128, 96] as [number, number, number, number],
-  green: [128, 0, 128, 96] as [number, number, number, number],
-  slate: [272, 80, 112, 96] as [number, number, number, number],
-};
-
-/**
- * One village building: a facade course with a gable roof sitting on it.
- *
- * `tx`,`ty` is the ground point at the centre of the facade's base. The roof
- * overhangs the walls, as a gable should, and only the bottom two tiles block
- * movement so the player can walk in front of the building.
- */
-function house(
-  b: MapBuilder,
-  tx: number,
-  ty: number,
-  style: WallStyle,
-  roof: [number, number, number, number],
-  widthTiles = 5,
-): void {
-  const sx = WALL_STYLE[style] * TILE;
-  b.prop(ROOFS_IMAGE, roof, tx, ty - 3, { sorted: true });
-  b.prop(WALLS_IMAGE, [sx, 11 * TILE, widthTiles * TILE, 4 * TILE], tx, ty, { sorted: true });
-  b.solidRect(tx - Math.floor(widthTiles / 2), ty - 2, widthTiles, 3);
-}
 
 function build(): SceneContent {
   const b = new MapBuilder(W, H, 'grass', 7);
@@ -69,14 +30,15 @@ function build(): SceneContent {
   b.solidBorder(1);
 
   // Buildings around the square.
-  house(b, 8, 13, 'log', ROOF.brown);
+  house(b, 8, 13, 'log', ROOF.slate);
   house(b, 35, 13, 'plaster', ROOF.green);
-  house(b, 10, 27, 'plank', ROOF.green);
-  house(b, 34, 27, 'brick', ROOF.slate);
+  house(b, 9, 28, 'plank', ROOF.slate);
+  house(b, 35, 28, 'brick', ROOF.green);
 
-  // The Wakeful Hart, on the north side of the square - the door the player
-  // just came out of.
-  house(b, 21, 9, 'timber', ROOF.brown, 7);
+  // The Wakeful Hart, on the north side of the square. Its doorway is the
+  // portal the player just walked out of, so it gets the wide double door.
+  house(b, 21, 12, 'timber', ROOF.brown, { door: false });
+  b.propFrom('buildingProps', 6, 21, 12, { sorted: false });
 
   // Trees and rocks frame the square without blocking the roads.
   const scenery: Array<[string, number, number, number]> = [
@@ -109,8 +71,19 @@ function build(): SceneContent {
     b.propFrom('vegetation', 4, tx, ty, { sorted: false });
   }
 
+  // Plaza dressing: benches face the square and bushes break up the paving.
+  b.propFrom('buildingProps', 14, 18, 15, { footprint: [2, 1] });
+  b.propFrom('buildingProps', 14, 25, 20, { footprint: [2, 1] });
+  for (const [tx, ty] of [
+    [19, 21],
+    [24, 15],
+  ]) {
+    b.propFrom('buildingProps', 12, tx, ty, { sorted: false });
+  }
+  b.propFrom('buildingProps', 14, 20, 22, { footprint: [2, 1] });
+
   // Notice board on the east side of the plaza, by the road Rook is holding.
-  b.propFrom('resources', 0, 25, 21, { footprint: [1, 1] });
+  b.propFrom('buildingProps', 9, 26, 17, { footprint: [1, 1] });
 
   const map = b.build();
 
@@ -118,17 +91,19 @@ function build(): SceneContent {
     map,
     spawns: {
       start: { x: 21 * TILE, y: 18 * TILE, facing: 'down' },
-      fromTavern: { x: 21 * TILE + 8, y: 12 * TILE, facing: 'down' },
+      fromTavern: { x: 21 * TILE + 8, y: 15 * TILE, facing: 'down' },
       fromFarm: { x: 21 * TILE + 8, y: (H - 3) * TILE, facing: 'up' },
       fromRiver: { x: 3 * TILE, y: 17 * TILE + 8, facing: 'right' },
     },
     npcs: [ROOK],
     portals: [
       {
+        // In front of the door, not on it: the facade itself is solid, so a
+        // portal overlapping it could never be walked into.
         x: 20 * TILE,
-        y: 9 * TILE,
+        y: 13 * TILE,
         w: TILE * 3,
-        h: TILE * 2,
+        h: TILE,
         toMap: 'tavern',
         toSpawn: 'fromSquare',
       },
@@ -162,8 +137,8 @@ function build(): SceneContent {
     interactables: [
       {
         id: 'notice-board',
-        x: 24 * TILE,
-        y: 19 * TILE,
+        x: 25 * TILE,
+        y: 16 * TILE,
         w: TILE * 2,
         h: TILE * 2,
         label: () => 'Read the notice board',

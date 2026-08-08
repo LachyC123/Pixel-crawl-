@@ -61,6 +61,50 @@ await page.evaluate(() => {
       g.quests.update(g.state);
       return true;
     },
+    /**
+     * Flood-fill the walkable tiles from where the player is standing and
+     * report anything the player could never actually reach.
+     *
+     * Hand-authored maps make this easy to get wrong: a prop footprint or a
+     * building's solid rect can sit on top of a doorway, leaving a portal or an
+     * interactable that exists but can never be triggered.
+     */
+    reachability: () => {
+      const map = g.scene.map;
+      const seen = new Uint8Array(map.w * map.h);
+      const startX = Math.floor(g.player.x / 16);
+      const startY = Math.floor(g.player.y / 16);
+      if (map.isSolid(startX, startY)) return { spawnInsideWall: true, portals: [], items: [] };
+      const queue = [[startX, startY]];
+      seen[startY * map.w + startX] = 1;
+      while (queue.length) {
+        const [x, y] = queue.pop();
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const nx = x + dx;
+          const ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= map.w || ny >= map.h) continue;
+          if (seen[ny * map.w + nx] || map.isSolid(nx, ny)) continue;
+          seen[ny * map.w + nx] = 1;
+          queue.push([nx, ny]);
+        }
+      }
+      const free = (x, y) => x >= 0 && y >= 0 && x < map.w && y < map.h && seen[y * map.w + x] === 1;
+      // A rect is reachable if any tile it covers is walkable and connected.
+      const rectReachable = (r, pad) => {
+        const x0 = Math.floor(r.x / 16) - pad;
+        const y0 = Math.floor(r.y / 16) - pad;
+        const x1 = Math.floor((r.x + r.w - 1) / 16) + pad;
+        const y1 = Math.floor((r.y + r.h - 1) / 16) + pad;
+        for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (free(x, y)) return true;
+        return false;
+      };
+      return {
+        spawnInsideWall: false,
+        portals: g.scene.portals.filter((p) => !rectReachable(p, 0)).map((p) => p.toMap),
+        // Interactables are triggered from an adjacent tile, so allow one tile of slack.
+        items: g.scene.interactables.filter((i) => !rectReachable(i, 1)).map((i) => i.id),
+      };
+    },
     /** Fire a world interactable by id, skipping its chore animation. */
     use: (id) => {
       const item = g.scene.interactables.find((i) => i.id === id);
@@ -120,6 +164,29 @@ const script = [
 ];
 
 let failures = 0;
+
+// Reachability sweep first: a map where the door is walled in fails every
+// later step for a reason the step output would not explain.
+for (const [map, spawn] of [
+  ['tavernUpstairs', 'start'],
+  ['tavern', 'fromStairs'],
+  ['village', 'fromTavern'],
+  ['farm', 'fromVillage'],
+  ['river', 'fromVillage'],
+]) {
+  const r = await page.evaluate(([m, s]) => {
+    window.__t.goto(m, s);
+    return window.__t.reachability();
+  }, [map, spawn]);
+  const problems = [];
+  if (r.spawnInsideWall) problems.push('spawn is inside a wall');
+  if (r.portals.length) problems.push(`unreachable exits: ${r.portals.join(', ')}`);
+  if (r.items.length) problems.push(`unreachable interactables: ${r.items.join(', ')}`);
+  if (problems.length) failures++;
+  console.log(`${problems.length ? 'FAIL' : 'ok  '}  reach ${map}${problems.length ? '  ' + problems.join('; ') : ''}`);
+}
+console.log('');
+
 for (const [action, a, b] of script) {
   if (action === 'step') {
     const actual = await page.evaluate(() => window.__t.step());

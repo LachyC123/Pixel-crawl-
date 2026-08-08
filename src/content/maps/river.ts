@@ -22,7 +22,7 @@ function build(): SceneContent {
   const b = new MapBuilder(W, H, 'grass', 21);
   b.terrainRect('dirt', 0, RIVER_TOP - 2, W, 2);
   b.terrainRect('dirt', 0, RIVER_BOTTOM + 1, W, 2);
-  b.terrainPath('dirt', W - 2, 13, W - 2, 13, 5);
+  b.terrainPath('dirt', W - 3, 9, 24, 9, 4);
   b.bakeTerrain();
 
   // Water: foam edge on the near and far banks, plain fill between.
@@ -78,8 +78,6 @@ function build(): SceneContent {
   }
 
   b.solidBorder(1);
-  // The east road back to the square stays open.
-  b.solidRect(W - 1, 12, 1, 3, false);
 
   const map = b.build();
 
@@ -87,14 +85,15 @@ function build(): SceneContent {
     map,
     spawns: {
       start: { x: 20 * TILE, y: 9 * TILE, facing: 'down' },
-      fromVillage: { x: (W - 3) * TILE, y: 13 * TILE + 8, facing: 'left' },
+      fromVillage: { x: (W - 4) * TILE, y: 9 * TILE + 8, facing: 'left' },
     },
     portals: [
       {
+        // The road home runs along the north bank - the river itself is solid.
         x: (W - 2) * TILE,
-        y: 11 * TILE,
+        y: 7 * TILE,
         w: TILE * 2,
-        h: TILE * 5,
+        h: TILE * 4,
         toMap: 'village',
         toSpawn: 'fromRiver',
       },

@@ -9,6 +9,7 @@ import { Hud } from '../ui/hud';
 import { Player } from './player';
 import { Scene, type InteractionContext, type SceneDef } from './scene';
 import type { Actor } from './actor';
+import { snapshotMap } from '../debug/mapSnapshot';
 
 /**
  * Campaign shell.
@@ -228,6 +229,11 @@ export class Game {
     this.player.unlockedStyles.add(style);
     this.state.combatUnlocked = true;
     this.state.styles.add(style);
+  }
+
+  /** Whole-map PNG of the current scene, for the map-authoring screenshot tool. */
+  snapshot(): string {
+    return snapshotMap(this.scene, this.state);
   }
 
   private render(): void {

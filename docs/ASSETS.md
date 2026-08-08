@@ -86,6 +86,39 @@ fill to the `ground` layer and the blended tile to `decor`.
 
 Rows 12–21 hold 5×5 round ice/sand patches; rows 22–25 are extra opaque fills.
 
+## Walls.png — building facades
+
+Rows 11-14 are the tileable facade course: a top trim, two courses of wall and
+a base, in six-column blocks (same convention as the interior sheet). Columns
+1-4 of a block repeat, so `content/maps/buildings.ts` composes a facade of any
+width tile by tile.
+
+Roof sprites on `Roofs.png` have **sloped bottom edges**, not flat ones — the
+brown and green gables dip ~23px at the centre and rise towards the eaves. Each
+roof therefore records its own `drop` (how far it is pushed down onto the
+facade) and the tile width of facade it is meant to cover. A roof whose width
+does not match its walls reads as a roof floating over a fence.
+
+| Roof | Rect | Covers | Drop |
+|---|---|---|---|
+| brown | (0, 6, 128, 90) | 8 tiles | 32px |
+| green | (128, 6, 128, 90) | 8 tiles | 32px |
+| slate | (272, 87, 96, 100) | 6 tiles | 26px |
+
+## Prop sheets
+
+`tools/extract_props.py` finds each prop on the static sheets by connected
+component and writes `src/world/props.generated.ts`, with numbered previews in
+`docs/props/` for picking indices. Two things to know:
+
+- Several sheets carry a **`PALETTE :` swatch strip** in the top-left as a note
+  to the artist. It is opaque, so it extracts as a prop and renders in-world as
+  floating white text; the extractor drops mostly-monochrome components in that
+  band. Changing this filter shifts every index on the affected sheets.
+- A gap tolerance of 1px is enough to keep a lamp's chain attached to its lamp,
+  but it also merges props that touch — the three rugs on the interior sheet
+  come out as one rect, for instance. Check the preview before using an index.
+
 ## Known limitations (as flagged in the master plan)
 
 - The player is an unclothed **body layer**, not a finished hero. Mechanics are

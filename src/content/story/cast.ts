@@ -163,8 +163,9 @@ export const ROOK: NpcDef = {
   id: 'rook',
   name: 'Captain Rook',
   look: 'knight',
-  tx: 25,
-  ty: 10,
+  // Standing on the east road, which he is holding shut for the morning.
+  tx: 37,
+  ty: 17,
   facing: 'left',
   talk: (s) => {
     if (!s.is(F.prologueDone)) {
