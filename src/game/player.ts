@@ -36,6 +36,18 @@ export const ATTACKS: Record<AttackStyle, AttackProfile> = {
 
 export type PlayerAction = 'none' | 'attack' | 'collect' | 'water' | 'fish' | 'hurt' | 'dead';
 
+/** A carried object, drawn over the body while the Carry_* rig is playing. */
+export interface CarriedSprite {
+  image: string;
+  sx: number;
+  sy: number;
+  sw: number;
+  sh: number;
+  /** Height above the player's feet at which the sprite's bottom sits. */
+  lift: number;
+  liftUp: number;
+}
+
 const WALK_SPEED = 46;
 const RUN_SPEED = 78;
 const CARRY_WALK_SPEED = 36;
@@ -50,6 +62,8 @@ export class Player extends Actor {
   unlockedStyles = new Set<AttackStyle>();
   /** What the player is carrying, if anything - drives the Carry_* animations. */
   carrying: string | null = null;
+  /** Art for the carried item; the carry animations draw empty hands. */
+  carriedSprite: CarriedSprite | null = null;
   private cooldown = 0;
   private hitConsumed = false;
   /** Targets already struck by the current swing, so one swing hits once. */
@@ -161,6 +175,22 @@ export class Player extends Actor {
     } else {
       this.setState(this.carrying ? 'carryIdle' : 'idle');
     }
+  }
+
+  /**
+   * Draw the body, then the carried object over it.
+   *
+   * The object is drawn after the body so it reads as held in front of the
+   * chest, and a little higher when walking away from the camera.
+   */
+  override draw(r: import('../gfx/renderer').Renderer): void {
+    super.draw(r);
+    const held = this.carriedSprite;
+    if (!held || !this.carrying) return;
+    // Only the carry poses actually raise the arms; a chore or attack does not.
+    if (!this.state.startsWith('carry')) return;
+    const lift = this.facing === 'up' ? held.liftUp : held.lift;
+    r.blit(held.image, held.sx, held.sy, held.sw, held.sh, this.x - held.sw / 2, this.y - lift - held.sh);
   }
 
   /** True the first time the current swing's damage should be applied. */

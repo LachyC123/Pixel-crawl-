@@ -16,21 +16,31 @@ export const PROLOGUE: Quest = {
     {
       id: 'find-nella',
       objective: 'Go downstairs and speak to Nella in the tavern.',
+      marker: { map: 'tavernUpstairs', tx: 11, ty: 3 },
       done: (s) => s.is(F.metNella),
     },
     {
       id: 'fetch-grain',
-      objective: 'Lift the grain sack from the tavern storage room.',
+      objective: 'Take a sack of flour from the back room, through the north door.',
+      marker: [
+        { map: 'tavern', tx: 14, ty: 3 },
+        { map: 'tavernStore', tx: 6, ty: 10 },
+      ],
       done: (s) => s.is(F.grainTaken) || s.is(F.grainDelivered),
     },
     {
       id: 'deliver-grain',
-      objective: 'Bring the grain sack to Bram in the tavern kitchen.',
+      objective: 'Bring the sack of flour to Bram in the tavern kitchen.',
+      marker: { map: 'tavern', tx: 23, ty: 7 },
       done: (s) => s.is(F.grainDelivered),
     },
     {
       id: 'go-to-mara',
       objective: "Cross the square and find Mara at the south farm.",
+      marker: [
+        { map: 'village', tx: 21, ty: 31 },
+        { map: 'farm', tx: 12, ty: 12 },
+      ],
       done: (s) => s.is(F.metMara),
       onEnter: (s) => s.set(F.prologueOutside),
     },
@@ -47,6 +57,7 @@ export const PROLOGUE: Quest = {
     {
       id: 'fish',
       objective: 'Take the river path home and cast a line at the ford.',
+      marker: { map: 'river', tx: 15, ty: 10 },
       done: (s) => s.is(F.fishCaught),
     },
     {

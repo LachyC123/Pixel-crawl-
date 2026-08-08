@@ -114,8 +114,7 @@ function build(): SceneContent {
         onInteract: (ctx) => {
           ctx.perform('collect', () => {
             ctx.state.set(F.produceCollected);
-            ctx.player.carrying = "Mara's basket";
-            ctx.state.carrying = "Mara's basket";
+            ctx.carry("Mara's basket");
             ctx.toast('Vegetables and herbs, still cold from the morning.');
           });
         },

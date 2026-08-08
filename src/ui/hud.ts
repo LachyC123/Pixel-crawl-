@@ -36,9 +36,18 @@ export class Hud {
     if (this.toastTimer > 0) this.toastTimer -= dt;
   }
 
-  draw(r: Renderer, state: GameState, player: Player, prompt: string | null, dialogue: DialogueRunner): void {
+  draw(
+    r: Renderer,
+    state: GameState,
+    player: Player,
+    prompt: string | null,
+    dialogue: DialogueRunner,
+    marker: { x: number; y: number } | null = null,
+  ): void {
     r.beginScreen();
     if (!dialogue.active) {
+      // The pointer goes under the panels so it never covers the objective.
+      if (marker && !prompt) this.drawMarker(r, marker);
       this.drawObjective(r);
       if (prompt) this.drawPrompt(r, prompt);
     }
@@ -70,6 +79,55 @@ export class Hud {
         colour: hot ? '#fff6df' : '#d6c8a8',
       });
     });
+  }
+
+  /**
+   * Point at the current objective.
+   *
+   * On screen it bobs above the target; off screen it pins to the edge and
+   * aims that way, so "where do I go" is answerable at a glance without a
+   * minimap. It hides whenever an interaction prompt is showing - at that
+   * point the player has arrived and the pointer is just noise.
+   */
+  private drawMarker(r: Renderer, marker: { x: number; y: number }): void {
+    const margin = 14;
+    const bob = Math.sin(performance.now() / 320) * 2;
+    const onScreen =
+      marker.x > margin && marker.x < VIEW_W - margin && marker.y > margin && marker.y < VIEW_H - margin;
+
+    if (onScreen) {
+      const x = Math.round(marker.x);
+      const y = Math.round(marker.y - 22 + bob);
+      this.chevron(r, x, y, Math.PI / 2);
+      return;
+    }
+
+    // Clamp to the screen edge and rotate towards the target.
+    const cx = VIEW_W / 2;
+    const cy = VIEW_H / 2;
+    const angle = Math.atan2(marker.y - cy, marker.x - cx);
+    const x = Math.max(margin, Math.min(VIEW_W - margin, cx + Math.cos(angle) * VIEW_W));
+    const y = Math.max(margin, Math.min(VIEW_H - margin, cy + Math.sin(angle) * VIEW_H));
+    this.chevron(r, Math.round(x), Math.round(y), angle);
+  }
+
+  /** A small filled arrowhead pointing along `angle`. */
+  private chevron(r: Renderer, x: number, y: number, angle: number): void {
+    const ctx = r.ctx;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.beginPath();
+    ctx.moveTo(6, 0);
+    ctx.lineTo(-4, -5);
+    ctx.lineTo(-4, 5);
+    ctx.closePath();
+    ctx.fillStyle = '#e8b761';
+    ctx.strokeStyle = 'rgba(0,0,0,0.65)';
+    ctx.lineWidth = 1;
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
   }
 
   private drawPrompt(r: Renderer, prompt: string): void {

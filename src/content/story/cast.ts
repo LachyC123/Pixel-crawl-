@@ -22,7 +22,7 @@ export const NELLA: NpcDef = {
       return {
         lines: [
           { speaker: 'Nella', text: 'There you are. I was starting to think you slept through the bell.' },
-          { speaker: 'Nella', text: 'No lecture. But the grain sack has been sitting in storage since yesterday and Bram is short-tempered without flour.' },
+          { speaker: 'Nella', text: 'No lecture. But a sack of flour has been sitting in the back room since yesterday and Bram is short-tempered without flour.' },
           { speaker: 'Nella', text: 'Fetch it from the back room and take it through to the kitchen, would you?' },
         ],
         onEnd: (state) => state.set(F.metNella),
@@ -37,7 +37,7 @@ export const NELLA: NpcDef = {
     }
     if (!s.is(F.grainDelivered)) {
       return {
-        lines: [{ speaker: 'Nella', text: 'The sack is in the back room, past the barrels.' }],
+        lines: [{ speaker: 'Nella', text: 'The flour is in the back room, past the barrels.' }],
       };
     }
     if (!s.is(F.produceReturned)) {
@@ -68,7 +68,7 @@ export const BRAM: NpcDef = {
     if (!s.is(F.grainDelivered)) {
       if (!s.is(F.grainTaken)) {
         return {
-          lines: [{ speaker: 'Bram', text: 'No flour, no bread. Nella knows where the sack is.' }],
+          lines: [{ speaker: 'Bram', text: 'No flour, no bread. Nella knows where it is.' }],
         };
       }
       return {

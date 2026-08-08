@@ -45,6 +45,7 @@ await page.evaluate(() => {
   const g = window.__game;
   window.__t = {
     objective: () => g.quests.objective(g.state),
+    carrying: () => ({ state: g.state.carrying, player: g.player.carrying, sprite: !!g.player.carriedSprite }),
     step: () => {
       const q = g.quests.current(g.state);
       return q ? `${q.id}:${q.steps[g.state.stepIndex]?.id ?? 'end'}` : 'none';
@@ -58,7 +59,9 @@ await page.evaluate(() => {
       if (!d) throw new Error(`${id} has nothing to say`);
       g.say(d);
       for (let i = 0; i < 64 && g.dialogue.active; i++) g.dialogue.advance(g.state);
-      g.quests.update(g.state);
+      // The real game runs this after every conversation; going straight to
+      // quests.update would skip the carried-item sync and hide bugs in it.
+      g.afterStoryBeat();
       return true;
     },
     /**
@@ -159,10 +162,15 @@ await page.evaluate(() => {
           after = cb;
         },
         travel: (m, s) => g.enter(m, s),
+        carry: (i) => {
+          g.state.carrying = i;
+          g.player.carrying = i;
+          g.player.carriedSprite = g.__carriedSprite ? g.__carriedSprite(i) : g.player.carriedSprite;
+        },
         toast: () => {},
       });
       if (after) after();
-      g.quests.update(g.state);
+      g.afterStoryBeat();
       return true;
     },
   };
@@ -174,9 +182,14 @@ const script = [
   ['goto', 'tavern', 'fromStairs'],
   ['talk', 'nella'],
   ['step', 'prologue:fetch-grain'],
+  ['goto', 'tavernStore', 'fromTavern'],
   ['use', 'grain-sack'],
+  ['carrying', 'sack of flour'],
   ['step', 'prologue:deliver-grain'],
+  ['goto', 'tavern', 'fromStore'],
   ['talk', 'bram'],
+  // Handing the sack over must actually empty the player's hands.
+  ['carrying', null],
   ['step', 'prologue:go-to-mara'],
   ['goto', 'village', 'fromTavern'],
   ['goto', 'farm', 'fromVillage'],
@@ -206,6 +219,7 @@ let failures = 0;
 for (const [map, spawn] of [
   ['tavernUpstairs', 'start'],
   ['tavern', 'fromStairs'],
+  ['tavernStore', 'fromTavern'],
   ['village', 'fromTavern'],
   ['farm', 'fromVillage'],
   ['river', 'fromVillage'],
@@ -228,6 +242,17 @@ for (const [map, spawn] of [
 console.log('');
 
 for (const [action, a, b] of script) {
+  if (action === 'carrying') {
+    const c = await page.evaluate(() => window.__t.carrying());
+    const want = a;
+    const ok = c.state === want && c.player === want && (want === null || c.sprite);
+    if (!ok) failures++;
+    console.log(
+      `${ok ? 'ok  ' : 'FAIL'}  carrying ${JSON.stringify(c.state)}` +
+        (ok ? (want ? ' (with art)' : '') : ` (expected ${JSON.stringify(want)}, player=${JSON.stringify(c.player)}, sprite=${c.sprite})`),
+    );
+    continue;
+  }
   if (action === 'step') {
     const actual = await page.evaluate(() => window.__t.step());
     const ok = actual === a;

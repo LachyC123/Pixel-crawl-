@@ -44,11 +44,10 @@ function build(): SceneContent {
   b.propFrom('meat', 0, 24, 8, { sorted: false });
   b.propFrom('furniture', 44, 27, 9, { footprint: [1, 1] });
 
-  // --- storage, south-west ------------------------------------------------
-  b.propFrom('furniture', 3, 2, 15, { footprint: [3, 1] });
-  b.propFrom('resources', 0, 5, 16, { footprint: [1, 1] });
-  b.propFrom('furniture', 45, 2, 17, { footprint: [1, 1] });
-  b.propFrom('furniture', 44, 4, 18, { footprint: [1, 1] });
+  // --- door through to the back room -------------------------------------
+  // In the north wall between the bar and the kitchen, so "through to the
+  // back" is a real doorway rather than a corner with crates in it.
+  b.propFrom('interiorProps', 39, 14, 2, { sorted: false });
 
   // --- common room seating ------------------------------------------------
   const tables: Array<[number, number]> = [
@@ -56,6 +55,7 @@ function build(): SceneContent {
     [22, 13],
     [8, 13],
     [16, 16],
+    [7, 17],
   ];
   for (const [tx, ty] of tables) {
     b.propFrom('furniture', 49, tx, ty, { footprint: [3, 1] });
@@ -78,9 +78,18 @@ function build(): SceneContent {
       start: { x: 13 * TILE + 8, y: 14 * TILE, facing: 'down' },
       fromStairs: { x: 26 * TILE, y: 6 * TILE, facing: 'down' },
       fromSquare: { x: 15 * TILE + 8, y: (H - 2) * TILE, facing: 'up' },
+      fromStore: { x: 14 * TILE + 8, y: 5 * TILE, facing: 'down' },
     },
     npcs: [NELLA, BRAM],
     portals: [
+      {
+        x: 14 * TILE,
+        y: 3 * TILE,
+        w: TILE * 2,
+        h: TILE,
+        toMap: 'tavernStore',
+        toSpawn: 'fromTavern',
+      },
       {
         x: 25 * TILE,
         y: 3 * TILE,
@@ -100,22 +109,6 @@ function build(): SceneContent {
           s.is(F.grainDelivered) || s.is(F.prologueOutside)
             ? null
             : 'Nella still needs a hand before you head outside.',
-      },
-    ],
-    interactables: [
-      {
-        id: 'grain-sack',
-        ...{ x: 4 * TILE, y: 15 * TILE, w: TILE * 3, h: TILE * 2 },
-        label: (s) =>
-          s.is(F.grainTaken) || s.is(F.grainDelivered) ? null : 'Lift the grain sack',
-        onInteract: (ctx) => {
-          ctx.perform('collect', () => {
-            ctx.state.set(F.grainTaken);
-            ctx.player.carrying = 'grain sack';
-            ctx.state.carrying = 'grain sack';
-            ctx.toast('You hoist the sack onto your shoulder.');
-          });
-        },
       },
     ],
   };

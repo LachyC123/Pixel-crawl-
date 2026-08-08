@@ -10,6 +10,7 @@ import { Player } from './player';
 import { Scene, type InteractionContext, type SceneDef } from './scene';
 import type { Actor } from './actor';
 import { snapshotMap } from '../debug/mapSnapshot';
+import { carriedSprite } from '../content/items';
 
 /**
  * Campaign shell.
@@ -77,12 +78,14 @@ export class Game {
     this.player.hp = this.state.hp;
     this.player.combatUnlocked = this.state.combatUnlocked;
     this.player.unlockedStyles = new Set(this.state.styles);
-    this.player.carrying = this.state.carrying;
+    this.refreshCarry();
     this.enter(this.state.mapId, this.state.spawnId);
     const quest = this.quests.current(this.state);
     this.hud.setObjective(this.quests.objective(this.state), quest?.title ?? '');
     this.loop.start();
     (window as unknown as { __game: Game }).__game = this;
+    // Harnesses build their own InteractionContext; give them the real resolver.
+    (this as unknown as Record<string, unknown>).__carriedSprite = carriedSprite;
   }
 
   /** Context handed to every interaction callback in the content files. */
@@ -99,6 +102,10 @@ export class Game {
       travel: (mapId, spawnId) => {
         this.pendingTravel = { mapId, spawnId };
         this.fadeTarget = 1;
+      },
+      carry: (item) => {
+        this.state.carrying = item;
+        this.refreshCarry();
       },
       toast: (text) => this.hud.toast(text),
     };
@@ -205,24 +212,42 @@ export class Game {
     this.input.endFrame();
   }
 
-  /** Re-evaluate quest progress after anything that could satisfy a step. */
-  private afterStoryBeat(): void {
+  /**
+   * Re-evaluate quest progress after anything that could satisfy a step.
+   *
+   * Public so test harnesses drive the same path the game does rather than
+   * poking the quest log directly and missing the surrounding sync.
+   */
+  afterStoryBeat(): void {
+    this.refreshCarry();
     this.syncStateFromPlayer();
     this.quests.update(this.state);
     this.state.save();
   }
 
+  /**
+   * Mirror the authoritative carried item onto the player.
+   *
+   * GameState owns `carrying`, not the Player: dialogue callbacks only receive
+   * the state, so if the player also owned it, syncing player -> state would
+   * immediately undo "Bram takes the sack from you" and the item could never be
+   * put down.
+   */
+  private refreshCarry(): void {
+    this.player.carrying = this.state.carrying;
+    this.player.carriedSprite = carriedSprite(this.state.carrying);
+  }
+
   private syncStateFromPlayer(): void {
     this.state.hp = this.player.hp;
-    this.state.carrying = this.player.carrying;
     this.state.combatUnlocked = this.player.combatUnlocked;
     this.state.styles = new Set(this.player.unlockedStyles);
   }
 
   /** Content calls this to hand the player an item and switch to the carry rig. */
   giveCarry(item: string | null): void {
-    this.player.carrying = item;
     this.state.carrying = item;
+    this.refreshCarry();
   }
 
   unlockCombat(style: 'slice' | 'pierce' | 'crush'): void {
@@ -230,6 +255,16 @@ export class Game {
     this.player.unlockedStyles.add(style);
     this.state.combatUnlocked = true;
     this.state.styles.add(style);
+  }
+
+  /** Current objective's position in screen space, or null if it is elsewhere. */
+  private markerScreenPos(): { x: number; y: number } | null {
+    const marker = this.quests.marker(this.state);
+    if (!marker) return null;
+    return {
+      x: marker.tx * 16 + 8 - this.camera.x,
+      y: marker.ty * 16 + 8 - this.camera.y,
+    };
   }
 
   /** Whole-map PNG of the current scene, for the map-authoring screenshot tool. */
@@ -251,7 +286,7 @@ export class Game {
     this.scene.map.drawLayer(r, 'overhead');
     this.scene.drawOverlay(r, this.state);
     if (this.scene.tint) r.overlay(this.scene.tint.colour, this.scene.tint.alpha);
-    this.hud.draw(r, this.state, this.player, this.prompt, this.dialogue);
+    this.hud.draw(r, this.state, this.player, this.prompt, this.dialogue, this.markerScreenPos());
     if (this.fade > 0) r.overlay('#05040a', this.fade);
     r.present();
   }

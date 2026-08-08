@@ -96,7 +96,7 @@ scale, which is what keeps the pixel art crisp.
 
 ```
 src/
-  core/      loop, input, math
+  core/      loop, input, touch controls, math
   gfx/       asset cache, animation, camera, pixel renderer
   world/     tilesets, tilemap, map-authoring builder
   game/      actors, player controller, animation sets
@@ -127,9 +127,11 @@ Built against the plan's milestone order.
   sliding, interaction, carry state, the three attack profiles, and the collect
   / water / fish chore animations.
 - **M2 — Tavern + farm vertical slice.** Playable. Title → New Game → the whole
-  Prologue across five hand-authored maps (tavern upstairs, tavern, square,
-  south farm, river ford), with Nella, Bram, Mara and Rook, a dialogue system
-  that varies by chapter state, the quest state machine, and autosave/continue.
+  Prologue across six hand-authored maps (tavern upstairs, tavern, back room,
+  square, south farm, river ford), with Nella, Bram, Mara and Rook, a dialogue
+  system that varies by chapter state, the quest state machine, carried items
+  drawn in the player's hands, an on-screen objective pointer, and
+  autosave/continue.
   `npm run playthrough` asserts every exit and interactable is reachable, then
   that all nine steps complete in order.
 - **M3 — Combat tutorial + raid.** Next: Rook's training, wooden weapons, and

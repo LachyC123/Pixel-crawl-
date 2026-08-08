@@ -21,6 +21,8 @@ export interface InteractionContext {
   /** Play a one-shot chore animation, then run the callback. */
   perform: (action: 'collect' | 'water' | 'fish', after?: () => void) => void;
   travel: (mapId: string, spawnId: string) => void;
+  /** Put an item in the player's hands, or null to empty them. */
+  carry: (item: string | null) => void;
   toast: (text: string) => void;
 }
 

@@ -8,6 +8,7 @@ import { GameState } from './story/state';
 import { CHAPTER_ONE } from './content/story/prologue';
 import { TAVERN } from './content/maps/tavern';
 import { TAVERN_UPSTAIRS } from './content/maps/tavernUpstairs';
+import { TAVERN_STORE } from './content/maps/tavernStore';
 import { VILLAGE } from './content/maps/village';
 import { FARM } from './content/maps/farm';
 import { RIVER } from './content/maps/river';
@@ -57,7 +58,7 @@ function ensureTouchControls(getState: () => GameState | null): void {
 
 function startGame(canvas: HTMLCanvasElement, state: GameState, fresh: boolean): void {
   const game = new Game(canvas, state);
-  game.registerScenes(TAVERN_UPSTAIRS, TAVERN, VILLAGE, FARM, RIVER);
+  game.registerScenes(TAVERN_UPSTAIRS, TAVERN, TAVERN_STORE, VILLAGE, FARM, RIVER);
   game.quests.register(...CHAPTER_ONE);
   if (fresh) {
     state.mapId = 'tavernUpstairs';

@@ -1,5 +1,13 @@
 import type { GameState } from './state';
 
+/** Where the current objective is, for the on-screen pointer. */
+export interface ObjectiveMarker {
+  map: string;
+  /** Tile coordinates of the thing to head towards. */
+  tx: number;
+  ty: number;
+}
+
 export interface QuestStep {
   id: string;
   /**
@@ -9,6 +17,14 @@ export interface QuestStep {
   objective: string;
   /** True once the player has satisfied this step. */
   done: (s: GameState) => boolean;
+  /**
+   * Optional place to point the player at.
+   *
+   * The objective line says where to go in words; this makes it findable in a
+   * room the player has never seen. Steps that are obvious, or whose target is
+   * a person the player is already talking to, can leave it out.
+   */
+  marker?: ObjectiveMarker | ObjectiveMarker[];
   /** Fires once when the step becomes current. */
   onEnter?: (s: GameState) => void;
   /** Fires once when the step completes. */
@@ -59,6 +75,20 @@ export class QuestLog {
 
   objective(state: GameState): string | null {
     return this.currentStep(state)?.objective ?? null;
+  }
+
+  /**
+   * The marker for the map the player is currently on.
+   *
+   * A step can list several: one pointing at the door while the player is in
+   * the bar, another at the sacks once they are through it, so the pointer
+   * keeps helping instead of vanishing at the threshold.
+   */
+  marker(state: GameState): ObjectiveMarker | null {
+    const marker = this.currentStep(state)?.marker;
+    if (!marker) return null;
+    const list = Array.isArray(marker) ? marker : [marker];
+    return list.find((m) => m.map === state.mapId) ?? null;
   }
 
   start(id: string, state: GameState): void {

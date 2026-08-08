@@ -119,6 +119,30 @@ component and writes `src/world/props.generated.ts`, with numbered previews in
   but it also merges props that touch — the three rugs on the interior sheet
   come out as one rect, for instance. Check the preview before using an index.
 
+## Picking props
+
+`tools/show_props.py <sheet> [first] [last] [scale]` blows up a range of props
+onto a labelled grid. The `docs/props/` contact sheets are fine for locating
+something but far too small to tell a flour sack from a rock — which is how a
+palette swatch ended up in the game as a sack of flour.
+
+Useful indices found so far:
+
+| Prop | Sheet | Index |
+|---|---|---|
+| Plain burlap sack (no crop icon — reads as flour) | farm | 13 |
+| Shelving rack with goods | farm | 5 |
+| Produce shelf | farm | 57 |
+| Crate of goods | farm | 46 |
+| Barrel | furniture | 45 |
+
+## Carried items
+
+The Carry_* animations pose the body with both arms raised but draw **nothing
+in the hands**, so a carried object has to be drawn separately or the player
+mimes it. `src/content/items.ts` maps each carriable to a sprite and a `lift`
+(height above the feet), tuned so the object lands in the raised hands.
+
 ## Known limitations (as flagged in the master plan)
 
 - The player is an unclothed **body layer**, not a finished hero. Mechanics are
